@@ -12,6 +12,13 @@ A project generated from a deleted tag fails `copier update` (`invalid reference
 
 ## Unreleased
 
+### Fixed
+
+- `.pi/exclude-workflow.sh` printed `fatal: ... is outside repository` for every managed path on
+  each copy and update: `git ls-files` takes pathspecs, not ignore patterns, so the tracked-file
+  check now runs at the repository root with the leading `/` stripped. It also exits quietly
+  outside a git repository under `set -e`.
+
 ## v0.21.0 (2026-12-02)
 
 ### Breaking

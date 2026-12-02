@@ -13,10 +13,8 @@ set -euo pipefail
 # subdirectory of the git repository).
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-if ! git rev-parse --show-toplevel >/dev/null 2>&1; then
-	# Also the temporary, non-git renders copier makes during an update: nothing to do there.
-	exit 0
-fi
+# Also the temporary, non-git renders copier makes during an update: nothing to do there.
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 # Paths are relative to the git root, so a template generated in a subdirectory stays right.
 prefix=$(git rev-parse --show-prefix)
 exclude=$(git rev-parse --git-path info/exclude)
@@ -59,8 +57,9 @@ fi
 } >>"$tmp"
 
 # Files an earlier template version committed stay tracked; the exclude cannot untrack them.
+# `git ls-files` pathspecs are not ignore patterns: strip the leading `/` and run at the root.
 for p in "${paths[@]}"; do
-	if [[ -n $(git ls-files -- "$p" | head -n 1) ]]; then
+	if [[ -n $(git -C "$root" ls-files -- "${p#/}" | head -n 1) ]]; then
 		echo "exclude-workflow: $p is tracked; .git/info/exclude does not untrack it" >&2
 		break
 	fi
