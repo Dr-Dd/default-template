@@ -12,6 +12,8 @@ A project generated from a deleted tag fails `copier update` (`invalid reference
 
 ## Unreleased
 
+## v0.21.1 (2026-12-02)
+
 ### Fixed
 
 - `.pi/exclude-workflow.sh` printed `fatal: ... is outside repository` for every managed path on
