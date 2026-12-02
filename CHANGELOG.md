@@ -12,6 +12,8 @@ A project generated from a deleted tag fails `copier update` (`invalid reference
 
 ## Unreleased
 
+## v0.21.0 (2026-12-02)
+
 ### Breaking
 
 - Removed `pi-claude-code` and every model pin. `.pi/settings.json` no longer sets
