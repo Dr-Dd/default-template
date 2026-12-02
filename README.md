@@ -10,6 +10,7 @@ A skeleton template, not a standalone project. It gives new or existing reposito
 - `.pi/check-guard.json`: which files are protected, and the check timeout. Not overwritten by `copier update`
 - `.pi/extensions/workflow-reminder/`: every 5 steps of a run (a step is a model response that called tools), appends the `## Agent workflow` section of `AGENTS.md` to the conversation as a hidden message, so the workflow keeps its weight in long tickets. It is appended after the step's tool results, so the prompt cache stays valid; it costs about 650 tokens per reminder. `PI_WORKFLOW_REMINDER_EVERY` sets the interval (`0` turns it off). Off in subagents, in `/discuss`, and when `AGENTS.md` has no `## Agent workflow` section. Based on "From Plan to Action" (ASE 2026), where re-inserting the plan every five steps raised success rates for all four models tested
 - `.pi/settings.json`: `defaultThinkingLevel`, the packages (`pi-subagents`, `pi-prompt-template-model`, filtered to the skills and prompts the template uses), filters that keep the tools of personal packages unused by the workflow (`pi-browser-harness`, `pi-web-access`, `pi-read`) out of the session, and subagent settings that `AGENTS.md` and the prompts rely on. It pins no provider or model (see [Models](#models))
+- `.pi/exclude-workflow.sh`: copier runs it after `copy` and after `update` to add the workflow files (`AGENTS.md`, `.pi/`, `check.sh`, `tickets.sh`, `worktree-setup.sh`, `.copier-answers.yml`, `SPEC.md`, `TICKET.md`, `.review/`) to `.git/info/exclude`, the clone-local ignore file. They stay on disk, untracked, so the repository never gets one developer's AI workflow; delete a line there to commit that path. Files an earlier version already committed stay tracked
 - `.pi/agents/`: the `reviewer` subagent that `/review` runs
 - `tickets.sh`: run several tickets in parallel (see below)
 - `.pi/prompts/fanout.md`: `/fanout`, which splits one request into parallel tickets and launches them with `tickets.sh`
@@ -26,6 +27,8 @@ copier copy git@github.com:Dr-Dd/default-template.git .
 ```
 
 This uses the latest release tag. Later, `copier update` moves the project to the newest release; read [CHANGELOG.md](CHANGELOG.md) first for breaking changes. Add `--vcs-ref main` to either command to use unreleased changes instead.
+
+The template's files are local by default: the copy lists them in `.git/info/exclude`, so they stay on disk but out of the repository's history. To share one with your colleagues, delete its line there and commit it; files a previous copy already committed stay tracked until you untrack them. This also keeps `copier update` from tripping over the untracked files as a dirty tree.
 
 Pi only applies `.pi/settings.json` once you trust the project. Other settings still come from `~/.pi/agent/`.
 
@@ -124,7 +127,7 @@ For each ticket, `start` creates branch `ticket/<slug>` in a worktree at `../wor
 - `tmux` (default): one tmux window per ticket. Inside tmux the windows go into your current session. Otherwise they go into a detached `<project>-tickets` session (characters other than letters, digits, `_` and `-` become `_`), and a new terminal window attached to it opens, so your current terminal and pi stay as they are. The terminal is `$TERMINAL` (a command name or path; arguments in it are ignored), else the first found of `ghostty kitty alacritty foot wezterm konsole gnome-terminal xterm`. Ghostty opens the window in the running instance (`ghostty +new-window`); others are started detached with the command flag they take (`-e` unless known otherwise). No window opens with `TICKETS_ATTACH=0`, over ssh, without a desktop session, without a terminal found, or when the session is already open in a terminal; `start` then prints the `tmux attach` command.
 - `print`: starts nothing and prints one `cd <worktree> && pi ...` command per ticket, to run yourself (e.g. one terminal tab each). Needs no multiplexer.
 
-Each session is a normal pi session following `AGENTS.md`: it stops for your spec approval and never merges. The project's `.pi/npm` and `.pi/git` are symlinked into each worktree, so packages are not reinstalled. `tickets.sh remove` deletes only the links.
+Each session is a normal pi session following `AGENTS.md`: it stops for your spec approval and never merges. The project's `.pi/npm` and `.pi/git` are symlinked into each worktree, so packages are not reinstalled. `tickets.sh remove` deletes only the links. The rest of the workflow is untracked (see [Usage](#usage)), and a worktree holds only committed files: `worktree-setup.sh` must link or copy what the ticket session needs (`AGENTS.md`, `check.sh`, `.pi/settings.json`, `.pi/agents`, `.pi/prompts`, `.pi/extensions`) from `$TICKETS_MAIN_ROOT`.
 
 ### Worktree setup
 

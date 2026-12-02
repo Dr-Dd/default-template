@@ -12,3 +12,11 @@ _skip_if_exists:
   - check.sh
   - worktree-setup.sh
   - .pi/check-guard.json
+
+# The workflow files are local to the clone: both hooks add them to .git/info/exclude. `_tasks`
+# run after a copy, `_migrations` without a version after every update.
+_tasks:
+  - "bash .pi/exclude-workflow.sh"
+
+_migrations:
+  - command: "bash .pi/exclude-workflow.sh"

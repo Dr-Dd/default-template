@@ -21,6 +21,17 @@ A project generated from a deleted tag fails `copier update` (`invalid reference
   (nothing is left to keep in step) and check-guard no longer lists it. Thinking levels are
   unchanged.
 
+### Changed
+
+- The workflow stays local to the clone that generated it. `copier copy` and `copier update` run
+  the new `.pi/exclude-workflow.sh` (`_tasks` and `_migrations` in `copier.yml`), which adds
+  `AGENTS.md`, `.pi/`, `check.sh`, `tickets.sh`, `worktree-setup.sh`, `.copier-answers.yml`,
+  `SPEC.md`, `TICKET.md` and `.review/` to `.git/info/exclude`. An implementing repository no
+  longer gets one developer's AI workflow in its history, and `copier update` no longer refuses a
+  dirty tree for those files. Files a previous copy already committed stay tracked (untrack them
+  with `git rm --cached`). A ticket worktree holds only committed files, so `worktree-setup.sh`
+  must copy or link the local workflow in.
+
 ## v0.20.0 (2026-11-20)
 
 ### Breaking
