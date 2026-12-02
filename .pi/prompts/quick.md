@@ -1,6 +1,5 @@
 ---
-description: Quick change on the standard model; no SPEC.md, review only on request (/review)
-model: claude-code/claude-sonnet-5-5
+description: Quick change; no SPEC.md, review only on request (/review)
 thinking: medium
 restore: false
 ---

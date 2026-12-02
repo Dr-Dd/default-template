@@ -34,7 +34,7 @@ Planned work and follow-ups for the template itself. Kept out of the generated p
   arbitrary bash and can currently reach the whole home directory (ssh keys, credentials, browser
   profiles). Plan: a rootless podman container with only the worktree mounted (not distrobox,
   which shares `$HOME`), tmux inside it, and a `tickets.sh` launcher for it. To solve first:
-  logins inside the container (the Claude CLI used by `pi-claude-code`; narrow git credentials,
+  logins inside the container (your pi provider credentials; narrow git credentials,
   no personal ssh keys), getting branches out (push from the container or share the git
   directory), and each project's `check.sh` toolchain in the image. Later, the same setup could
   move to a VM or remote box.

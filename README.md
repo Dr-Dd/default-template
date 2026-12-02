@@ -9,13 +9,12 @@ A skeleton template, not a standalone project. It gives new or existing reposito
 - `.pi/extensions/check-guard/`: gives the agent a `check` tool that runs `check.sh` (see [The check tool's output](#the-check-tools-output); stopped after 10 minutes by default, see `checkTimeoutSeconds` below), stops the agent after 3 consecutive failing checks (set `PI_CHECK_MAX_FAILURES` to change the limit; your next message resets the count), blocks bash commands that run `check.sh` (see [Running check.sh](#running-checksh)), and requires your approval for changes to protected files (see [Protecting tests](#protecting-tests))
 - `.pi/check-guard.json`: which files are protected, and the check timeout. Not overwritten by `copier update`
 - `.pi/extensions/workflow-reminder/`: every 5 steps of a run (a step is a model response that called tools), appends the `## Agent workflow` section of `AGENTS.md` to the conversation as a hidden message, so the workflow keeps its weight in long tickets. It is appended after the step's tool results, so the prompt cache stays valid; it costs about 650 tokens per reminder. `PI_WORKFLOW_REMINDER_EVERY` sets the interval (`0` turns it off). Off in subagents, in `/discuss`, and when `AGENTS.md` has no `## Agent workflow` section. Based on "From Plan to Action" (ASE 2026), where re-inserting the plan every five steps raised success rates for all four models tested
-- `models.sh`: show or switch the models and thinking levels the pi files use, by role (see [Models](#models))
-- `.pi/settings.json`: default pi provider, model and thinking level, plus the packages (`pi-claude-code`, `pi-subagents`, `pi-prompt-template-model`, filtered to the skills and prompts the template uses), filters that keep the tools of personal packages unused by the workflow (`pi-browser-harness`, `pi-web-access`, `pi-read`) out of the session, and subagent settings that `AGENTS.md` and the prompts rely on
+- `.pi/settings.json`: `defaultThinkingLevel`, the packages (`pi-subagents`, `pi-prompt-template-model`, filtered to the skills and prompts the template uses), filters that keep the tools of personal packages unused by the workflow (`pi-browser-harness`, `pi-web-access`, `pi-read`) out of the session, and subagent settings that `AGENTS.md` and the prompts rely on. It pins no provider or model (see [Models](#models))
 - `.pi/agents/`: the `reviewer` subagent that `/review` runs
 - `tickets.sh`: run several tickets in parallel (see below)
 - `.pi/prompts/fanout.md`: `/fanout`, which splits one request into parallel tickets and launches them with `tickets.sh`
 - `.pi/prompts/`: `/discuss` for talking through choices (reads `SPEC.md` and `.review/diff.patch` but skips the build/test/review workflow)
-- `.pi/prompts/quick.md`: `/quick` (standard model) for small changes: no `SPEC.md` and no approval stop (it states a short plan instead). In a tickets file (`## ticket: <slug> quick`) it runs without stopping for approval
+- `.pi/prompts/quick.md`: `/quick` for small changes: no `SPEC.md` and no approval stop (it states a short plan instead). In a tickets file (`## ticket: <slug> quick`) it runs without stopping for approval
 - `.pi/prompts/review.md`: `/review`, see [Review](#review)
 
 ## Usage
@@ -81,7 +80,7 @@ A failure can still be cut when a failing step prints more than 200 lines, its r
 
 Tickets are not reviewed by default. Instead, when the check passes, the agent writes a tests report: for each test case in the spec (or `/quick`'s plan) the test that covers it (file:line), its assertions copied verbatim and what it mocks, then the spec's test cases with no test and the tests the spec does not list. It reports facts, not an opinion of its own tests: an assertion that always holds (`assert status in (200, 302)`), a mock of the code under test or a missing test shows in the report itself. `check.sh` cannot catch these, because the tests pass. The report does not show special cases for tests in the code; the diff and a review do.
 
-To review, run `/review` after the ticket's summary, or ask for a review in the ticket text (e.g. in a tickets file). It prepares `.review/diff.patch` and runs the `reviewer` subagent (strong model, thinking `medium`, fresh context): up to 3 rounds for a normal ticket, 1 for `/quick`, each round applying the P0/P1 findings and re-running the check. `/review` has no `model:` line, so it runs on the session's model; text after `/review` is passed to it as notes.
+To review, run `/review` after the ticket's summary, or ask for a review in the ticket text (e.g. in a tickets file). It prepares `.review/diff.patch` and runs the `reviewer` subagent (thinking `medium`, fresh context, the session's model): up to 3 rounds for a normal ticket, 1 for `/quick`, each round applying the P0/P1 findings and re-running the check. `/review` and `reviewer` have no `model:` line, so they run on the session's model; text after `/review` is passed to it as notes.
 
 ## Running check.sh
 
@@ -94,29 +93,13 @@ This is a tripwire, not a sandbox. Deliberate dodges still work: clearing `BASH_
 
 ## Models
 
-Pi and its packages read the model and thinking level from each file (`.pi/settings.json`'s `defaultProvider`/`defaultModel` and `defaultThinkingLevel`, the prompts' and agents' `model:` and `thinking:` frontmatter), so they are written in six places. `models.sh` keeps them in step by role:
+The template pins no provider and no model: a session starts on whatever your own pi configuration (`~/.pi/agent/settings.json`) or `pi --model` selects, and `/quick`, `/discuss`, `/fanout` and the `reviewer` subagent run on that session's model. Switch it during a session with `/model` (or `Ctrl+P` to cycle).
 
-| Role | Files |
-|---|---|
-| `strong` | `.pi/settings.json` (`defaultProvider`/`defaultModel`), `/discuss`, `reviewer` |
-| `standard` | `/fanout`, `/quick` |
-| `fast` | none (kept for a cheap model; `./models.sh` shows `-- no files use this role --`) |
-
-```sh
-./models.sh                                             # each role, its files, their model and thinking; warns if a role mixes models
-./models.sh set strong claude-code/claude-opus-5-5      # switch the model of every file of a role; thinking untouched
-./models.sh set strong claude-code/claude-opus-5-5 high # same, and set every file of the role to thinking high
-./models.sh thinking standard low                       # set the thinking level of every file of a role
-./models.sh thinking .pi/prompts/discuss.md max         # or of one file
-```
-
-Each change prints the file, the key and the values, e.g. `.pi/settings.json: defaultThinkingLevel: medium -> high`. Levels are pi's: `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. `models.sh` only checks the name; pi clamps a level the model does not support to the nearest supported one at runtime (non-reasoning models run `off`). Roles mix thinking levels on purpose (`/discuss` thinks harder than the `.pi/settings.json` default), so `set` with a level overwrites that; leave the level off and use `thinking FILE LEVEL` to keep per-file levels.
-
-The files are guarded, so run it yourself rather than through the agent (or approve the changes when check-guard asks). Prompt and agent descriptions name roles (strong, standard, fast), not models, so they stay correct after a switch.
+The only model-related setting left is the thinking level, set per file: `.pi/settings.json`'s `defaultThinkingLevel` and the prompts' and agents' `thinking:` frontmatter. Levels are pi's: `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. Pi clamps a level the model does not support to the nearest one it does (non-reasoning models run `off`).
 
 ## Parallel tickets
 
-A single ticket works as before: start `pi` in the repo and give it the ticket, or run `/quick`. A ticket without a prompt runs on the defaults in `.pi/settings.json` (strong model).
+A single ticket works as before: start `pi` in the repo and give it the ticket, or run `/quick`. A ticket without a prompt runs on pi's defaults: the template pins no model (see [Models](#models)) and `defaultThinkingLevel` is `medium`.
 
 To run several at once, write a tickets file with one `## ticket: <slug> [prompt]` line per ticket (no prompt by default: the session gets the ticket as a plain message and follows `AGENTS.md`). Everything up to the next `## ticket:` line is the ticket, so ticket text can contain its own `##` headings:
 

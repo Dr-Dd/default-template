@@ -1,6 +1,5 @@
 ---
 description: Discuss choices for the current ticket (no build/test/review workflow)
-model: claude-code/claude-opus-5-5
 thinking: high
 restore: false
 ---

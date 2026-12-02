@@ -12,6 +12,15 @@ A project generated from a deleted tag fails `copier update` (`invalid reference
 
 ## Unreleased
 
+### Breaking
+
+- Removed `pi-claude-code` and every model pin. `.pi/settings.json` no longer sets
+  `defaultProvider`/`defaultModel`, and the prompts and `reviewer` have no `model:` frontmatter, so a
+  session starts on your own pi default (or `pi --model`) and `/quick`, `/discuss`, `/fanout` and
+  the `reviewer` subagent run on the session's model; switch it with `/model`. `models.sh` is gone
+  (nothing is left to keep in step) and check-guard no longer lists it. Thinking levels are
+  unchanged.
+
 ## v0.20.0 (2026-11-20)
 
 ### Breaking
